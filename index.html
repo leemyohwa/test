@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>법인인감 날인 이력 관리</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy:#0f2744; --navy-mid:#1a3a5c; --navy-light:#2a5298;
+    --accent:#c8a96e; --bg:#f4f6f9; --white:#ffffff;
+    --border:#dde3ed; --text:#1a2533; --text-muted:#7a8799;
+    --red:#c0392b; --red-light:#fdecea;
+    --green:#1a6645; --green-light:#e8f5ee;
+    --orange:#e65100; --orange-light:#fff3e0;
+    --yellow:#f59e0b; --yellow-light:#fef3c7;
+    --shadow:0 4px 24px rgba(15,39,68,.10);
+    --shadow-sm:0 2px 8px rgba(15,39,68,.07);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+  /* HEADER */
+  .header{background:var(--navy);padding:0 40px;display:flex;align-items:center;justify-content:space-between;height:64px;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(0,0,0,.18);}
+  .header-left{display:flex;align-items:center;gap:14px;}
+  .header-seal{width:34px;height:34px;border:2px solid var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--accent);font-weight:700;font-family:'DM Mono',monospace;}
+  .header h1{color:var(--white);font-size:16px;font-weight:600;letter-spacing:-.3px;}
+  .header-sub{color:rgba(255,255,255,.45);font-size:12px;margin-left:2px;}
+  .today-badge{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:rgba(255,255,255,.7);font-size:12px;font-family:'DM Mono',monospace;padding:5px 12px;border-radius:20px;}
+
+  .wrap{max-width:100%;margin:0 auto;padding:28px 40px;}
+
+  /* TAB ROW */
+  .tab-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px;}
+  .tab-bar{display:flex;gap:4px;background:var(--white);border:1px solid var(--border);border-radius:12px;padding:5px;box-shadow:var(--shadow-sm);}
+  .tab-btn{padding:9px 22px;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;font-family:'Noto Sans KR',sans-serif;transition:all .18s;color:var(--text-muted);background:none;}
+  .tab-btn:hover{color:var(--navy);background:#f0f2f7;}
+  .tab-btn.active{background:var(--navy);color:var(--white);box-shadow:0 2px 8px rgba(15,39,68,.2);}
+  .tab-panel{display:none;}
+  .tab-panel.active{display:block;}
+
+  /* 올해 날인 건수 배지 */
+  .count-badge{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:12px 22px;box-shadow:var(--shadow-sm);display:flex;align-items:center;gap:16px;}
+  .cb-item{text-align:center;}
+  .cb-label{font-size:11px;font-weight:500;color:var(--text-muted);letter-spacing:.5px;text-transform:uppercase;margin-bottom:4px;}
+  .cb-val{font-size:22px;font-weight:700;font-family:'DM Mono',monospace;color:var(--navy);line-height:1;}
+  .cb-unit{font-size:12px;font-weight:400;margin-left:2px;font-family:'Noto Sans KR',sans-serif;}
+
+  /* TOOLBAR */
+  .toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:10px;}
+  .toolbar-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .toolbar-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .section-title{font-size:15px;font-weight:600;color:var(--navy);}
+  .section-count{font-size:12px;color:var(--text-muted);font-family:'DM Mono',monospace;}
+
+  .btn-toggle{display:flex;align-items:center;gap:6px;padding:7px 13px;background:var(--white);color:var(--text-muted);border:1px solid var(--border);border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;font-family:'Noto Sans KR',sans-serif;transition:all .15s;white-space:nowrap;}
+  .btn-toggle:hover{border-color:var(--navy-light);color:var(--navy);}
+  .btn-toggle.on{background:var(--navy);color:white;border-color:var(--navy);}
+
+  /* 검색 */
+  .search-box{display:flex;align-items:center;background:var(--white);border:1.5px solid var(--border);border-radius:8px;padding:0 10px;gap:6px;transition:border .15s;}
+  .search-box:focus-within{border-color:var(--navy-light);box-shadow:0 0 0 3px rgba(42,82,152,.1);}
+  .search-box input{border:none;outline:none;font-size:13px;font-family:'Noto Sans KR',sans-serif;color:var(--text);background:none;padding:7px 0;width:200px;}
+  .search-icon{color:var(--text-muted);font-size:14px;}
+  .btn-search-clear{background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:14px;padding:2px 4px;border-radius:4px;transition:color .12s;}
+  .btn-search-clear:hover{color:var(--red);}
+
+  .btn-excel{display:flex;align-items:center;gap:6px;padding:7px 14px;background:var(--green-light);color:var(--green);border:1px solid #b2ddc5;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Noto Sans KR',sans-serif;transition:all .15s;white-space:nowrap;}
+  .btn-excel:hover{background:var(--green);color:white;}
+  .btn-add{display:flex;align-items:center;gap:7px;padding:9px 18px;background:var(--accent);color:var(--navy);border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Noto Sans KR',sans-serif;box-shadow:0 2px 8px rgba(200,169,110,.3);transition:all .15s;white-space:nowrap;}
+  .btn-add:hover{background:#b8944e;transform:translateY(-1px);}
+
+  /* PAGINATION */
+  .page-bar{display:flex;align-items:center;justify-content:space-between;margin-top:12px;flex-wrap:wrap;gap:10px;}
+  .page-size-wrap{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-muted);}
+  .page-size-wrap select{padding:5px 10px;border:1px solid var(--border);border-radius:6px;font-size:12px;font-family:'Noto Sans KR',sans-serif;color:var(--text);outline:none;background:var(--white);}
+  .page-nav{display:flex;align-items:center;gap:6px;}
+  .page-info{font-size:12px;color:var(--text-muted);font-family:'DM Mono',monospace;}
+  .btn-page{padding:5px 12px;border:1px solid var(--border);border-radius:6px;background:var(--white);font-size:12px;cursor:pointer;font-family:'Noto Sans KR',sans-serif;color:var(--text-muted);transition:all .12s;}
+  .btn-page:hover:not(:disabled){background:var(--navy);color:white;border-color:var(--navy);}
+  .btn-page:disabled{opacity:.4;cursor:default;}
+  .btn-page.active{background:var(--navy);color:white;border-color:var(--navy);}
+
+  /* TABLE */
+  .table-wrap{background:var(--white);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:var(--shadow-sm);overflow-x:auto;}
+  table{width:100%;border-collapse:collapse;}
+  thead tr{background:var(--navy);}
+  thead th{padding:12px 12px;text-align:left;font-size:11px;font-weight:600;color:rgba(255,255,255,.75);letter-spacing:.5px;text-transform:uppercase;white-space:nowrap;}
+  thead th:first-child{padding-left:18px;}
+  tbody tr{border-bottom:1px solid var(--border);transition:background .12s;}
+  tbody tr:last-child{border-bottom:none;}
+  tbody tr:hover{background:#f7f9fc;}
+  tbody td{padding:10px 12px;font-size:13px;color:var(--text);vertical-align:middle;white-space:nowrap;}
+  tbody td:first-child{padding-left:18px;}
+  tbody td.doctype-cell{white-space:normal;min-width:160px;max-width:220px;line-height:1.4;}
+  .no-col{font-family:'DM Mono',monospace;font-size:12px;color:var(--text-muted);}
+  .doc-no{font-family:'DM Mono',monospace;font-size:12px;}
+  .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;}
+  .badge-need{background:var(--orange-light);color:var(--orange);}
+  .badge-noneed{background:#f1f3f4;color:#666;}
+  .badge-issue{background:var(--green-light);color:var(--green);}
+  .badge-destroy{background:var(--red-light);color:var(--red);}
+  .pdf-cell{display:flex;flex-direction:column;gap:3px;}
+  .btn-pdf{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;background:#eef2fa;color:var(--navy-light);border:1px solid #c5d2eb;border-radius:6px;font-size:11px;font-weight:500;cursor:pointer;text-decoration:none;transition:all .12s;font-family:'Noto Sans KR',sans-serif;white-space:nowrap;width:fit-content;}
+  .btn-pdf:hover{background:var(--navy-light);color:white;border-color:var(--navy-light);}
+  .pdf-hint{font-size:10px;color:var(--text-muted);font-family:'DM Mono',monospace;}
+  .no-file{font-size:12px;color:var(--text-muted);}
+  .action-btns{display:flex;gap:4px;}
+  .btn-edit{background:none;border:1px solid var(--border);color:var(--text-muted);cursor:pointer;font-size:12px;padding:4px 8px;border-radius:4px;transition:all .12s;font-family:'Noto Sans KR',sans-serif;}
+  .btn-edit:hover{background:var(--navy);color:white;border-color:var(--navy);}
+  .btn-del{background:none;border:none;color:#ccc;cursor:pointer;font-size:17px;padding:4px 6px;border-radius:4px;transition:color .12s;line-height:1;}
+  .btn-del:hover{color:var(--red);background:var(--red-light);}
+  .col-docno.hidden{display:none;}
+  .empty-row td{text-align:center;padding:44px;color:var(--text-muted);font-size:13px;}
+  .empty-icon{font-size:30px;margin-bottom:8px;}
+
+  /* ── 인감증명서 탭 ── */
+  .cert-top-row{display:flex;align-items:stretch;gap:16px;margin-bottom:24px;flex-wrap:wrap;}
+
+  /* 잔여 현황 카드 */
+  .cert-remain-card{background:var(--navy);border-radius:12px;padding:22px 28px;display:flex;flex-direction:column;justify-content:center;min-width:180px;}
+  .crc-label{font-size:11px;color:rgba(255,255,255,.5);letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px;}
+  .crc-val{font-size:36px;font-weight:700;font-family:'DM Mono',monospace;color:var(--accent);line-height:1;}
+  .crc-unit{font-size:14px;margin-left:3px;font-family:'Noto Sans KR',sans-serif;}
+  .warn-badge{display:none;background:var(--red);color:white;font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;margin-top:8px;width:fit-content;}
+  .warn-badge.show{display:block;}
+
+  /* 유효기간 카드 */
+  .cert-expiry-card{flex:1;background:var(--white);border:1px solid var(--border);border-radius:12px;padding:22px;box-shadow:var(--shadow-sm);min-width:260px;}
+  .cert-expiry-title{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:14px;padding-bottom:10px;border-bottom:1.5px solid var(--accent);display:flex;align-items:center;gap:6px;}
+  .expiry-list{display:flex;flex-direction:column;gap:8px;max-height:160px;overflow-y:auto;}
+  .expiry-item{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:8px;font-size:12px;gap:12px;}
+  .expiry-item.valid{background:var(--green-light);border:1px solid #b2ddc5;}
+  .expiry-item.warning{background:var(--yellow-light);border:1px solid #fde68a;}
+  .expiry-item.expired{background:var(--red-light);border:1px solid #f5c6c0;}
+  .expiry-left{display:flex;flex-direction:column;gap:2px;}
+  .expiry-date{font-family:'DM Mono',monospace;font-weight:600;color:var(--text);}
+  .expiry-qty{color:var(--text-muted);}
+  .expiry-right{text-align:right;flex-shrink:0;}
+  .expiry-dday{font-weight:700;font-family:'DM Mono',monospace;font-size:13px;}
+  .expiry-dday.valid{color:var(--green);}
+  .expiry-dday.warning{color:var(--yellow);}
+  .expiry-dday.expired{color:var(--red);}
+  .expiry-exp{font-size:11px;color:var(--text-muted);}
+  .expiry-empty{font-size:12px;color:var(--text-muted);text-align:center;padding:16px;}
+
+  /* 발급/폐기 입력 */
+  .cert-input-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;}
+  .cert-card{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:20px;box-shadow:var(--shadow-sm);}
+  .cert-card-title{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:14px;padding-bottom:10px;border-bottom:1.5px solid var(--accent);}
+  .cert-form-row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;}
+  .cf{flex:1;min-width:80px;}
+  .cf label{display:block;font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px;}
+  .cf input,.cf select{width:100%;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;font-family:'Noto Sans KR',sans-serif;color:var(--text);outline:none;background:#fafbfc;}
+  .cf input:focus,.cf select:focus{border-color:var(--navy-light);box-shadow:0 0 0 3px rgba(42,82,152,.1);background:white;}
+  .btn-cert-add{padding:8px 16px;background:var(--navy);color:white;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;font-family:'Noto Sans KR',sans-serif;white-space:nowrap;transition:background .15s;align-self:flex-end;}
+  .btn-cert-add:hover{background:var(--navy-mid);}
+  .btn-cert-add.red{background:var(--red);}
+  .btn-cert-add.red:hover{background:#a93226;}
+
+  /* MODAL */
+  .modal-bg{display:none;position:fixed;inset:0;background:rgba(10,20,40,.55);backdrop-filter:blur(3px);z-index:1000;align-items:center;justify-content:center;}
+  .modal-bg.show{display:flex;}
+  .modal{background:var(--white);border-radius:16px;padding:32px;width:600px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.25);animation:modalIn .2s ease;position:relative;}
+  @keyframes modalIn{from{transform:translateY(14px) scale(.98);opacity:0}to{transform:none;opacity:1}}
+  .modal-title{font-size:17px;font-weight:700;color:var(--navy);margin-bottom:24px;padding-bottom:16px;border-bottom:2px solid var(--accent);display:flex;align-items:center;gap:10px;}
+  .modal-title .seal-ico{width:30px;height:30px;background:var(--navy);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--accent);font-weight:700;flex-shrink:0;}
+  .btn-modal-close{position:absolute;top:16px;right:16px;width:32px;height:32px;border-radius:50%;background:#f0f2f5;border:none;cursor:pointer;font-size:17px;color:var(--text-muted);display:flex;align-items:center;justify-content:center;transition:all .12s;}
+  .btn-modal-close:hover{background:var(--red-light);color:var(--red);}
+  .field-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .field-full{grid-column:1/-1;}
+  .field{margin-bottom:4px;}
+  .field label{display:block;font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;}
+  .field .req{color:var(--red);margin-left:2px;}
+  .field input,.field select,.field textarea{width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;font-family:'Noto Sans KR',sans-serif;color:var(--text);outline:none;background:#fafbfc;transition:border .15s;}
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--navy-light);background:white;box-shadow:0 0 0 3px rgba(42,82,152,.1);}
+  .field textarea{resize:vertical;min-height:60px;}
+  .field .hint{font-size:11px;color:var(--text-muted);margin-top:5px;line-height:1.5;background:#f7f9fc;border-radius:6px;padding:7px 10px;border-left:3px solid var(--border);}
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:24px;padding-top:16px;border-top:1px solid var(--border);}
+  .btn-cancel{padding:10px 22px;background:none;border:1.5px solid var(--border);border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;color:var(--text-muted);font-family:'Noto Sans KR',sans-serif;transition:all .12s;}
+  .btn-cancel:hover{border-color:#aaa;color:var(--text);}
+  .btn-save{padding:10px 28px;background:var(--navy);border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;color:white;font-family:'Noto Sans KR',sans-serif;transition:background .12s;}
+  .btn-save:hover{background:var(--navy-mid);}
+
+  /* TOAST */
+  .toast{position:fixed;bottom:30px;right:30px;background:var(--navy);color:white;padding:12px 22px;border-radius:10px;font-size:13px;font-weight:500;box-shadow:0 6px 24px rgba(0,0,0,.2);z-index:9999;transform:translateY(10px);opacity:0;transition:all .25s;pointer-events:none;}
+  .toast.show{transform:none;opacity:1;}
+  .toast.ok{background:var(--green);}
+  .toast.err{background:var(--red);}
+
+  @media(max-width:900px){
+    .wrap{padding:16px;}
+    .cert-input-grid{grid-template-columns:1fr;}
+    .header{padding:0 16px;}
+    .field-grid{grid-template-columns:1fr;}
+    .field-full{grid-column:1;}
+    .search-box input{width:140px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="header-seal">인</div>
+    <div>
+      <h1>법인인감 날인 이력 관리</h1>
+      <div class="header-sub">운영지원팀</div>
+    </div>
+  </div>
+  <div class="today-badge" id="todayBadge"></div>
+</div>
+
+<div class="wrap">
+
+  <!-- 탭 + 날인 건수 배지 -->
+  <div class="tab-row">
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="switchTab('stamp',this)">📋 날인 이력</button>
+      <button class="tab-btn" onclick="switchTab('cert',this)">🔖 인감증명서 관리</button>
+    </div>
+    <div class="count-badge">
+      <div class="cb-item">
+        <div class="cb-label">올해 날인 건수</div>
+        <div class="cb-val" id="cbCount">0<span class="cb-unit">건</span></div>
+      </div>
+      <div style="width:1px;height:32px;background:var(--border);"></div>
+      <div class="cb-item">
+        <div class="cb-label">올해 인감증명서 사용</div>
+        <div class="cb-val" id="cbUsed">0<span class="cb-unit">장</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TAB 1: 날인 이력 ══ -->
+  <div class="tab-panel active" id="tab-stamp">
+
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <span class="section-title">날인 이력</span>
+        <span class="section-count" id="totalCount">총 0건</span>
+        <button class="btn-toggle" id="btnDocNo" onclick="toggleDocNo()">🔒 문서번호 숨기기</button>
+        <!-- 검색 -->
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="searchInput" placeholder="부서·요청자·서류·제출처 검색…" oninput="onSearch()">
+          <button class="btn-search-clear" onclick="clearSearch()" title="검색 초기화">✕</button>
+        </div>
+      </div>
+      <div class="toolbar-right">
+        <button class="btn-excel" onclick="exportExcel()">⬇ 엑셀 다운로드</button>
+        <button class="btn-add" onclick="openModal(-1)"><span style="font-size:17px;line-height:1">+</span> 새 날인 이력 추가</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table id="stampTable">
+        <thead>
+          <tr>
+            <th style="width:42px">No.</th>
+            <th class="col-docno" style="min-width:70px">문서번호</th>
+            <th style="min-width:90px">요청부서</th>
+            <th style="min-width:100px">요청자</th>
+            <th style="min-width:180px">날인서류종류</th>
+            <th style="min-width:120px">제출처</th>
+            <th style="min-width:100px">실제날인일</th>
+            <th style="min-width:90px">인감증명서</th>
+            <th style="min-width:70px">사용수량</th>
+            <th style="min-width:80px">사본파일</th>
+            <th style="min-width:100px">비고</th>
+            <th style="min-width:72px;width:72px"></th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+
+    <!-- 페이지네이션 -->
+    <div class="page-bar">
+      <div class="page-size-wrap">
+        <span>페이지당</span>
+        <select id="pageSizeSelect" onchange="onPageSizeChange()">
+          <option value="30" selected>30개</option>
+          <option value="50">50개</option>
+          <option value="100">100개</option>
+        </select>
+        <span id="pageRangeInfo" style="color:var(--text-muted);"></span>
+      </div>
+      <div class="page-nav" id="pageNav"></div>
+    </div>
+  </div>
+
+  <!-- ══ TAB 2: 인감증명서 관리 ══ -->
+  <div class="tab-panel" id="tab-cert">
+
+    <!-- 잔여 + 유효기간 -->
+    <div class="cert-top-row">
+      <div class="cert-remain-card">
+        <div class="crc-label">현재 잔여</div>
+        <div class="crc-val" id="crc-remain">0<span class="crc-unit">장</span></div>
+        <span class="warn-badge" id="crc-warn">⚠️ 잔여 부족</span>
+      </div>
+      <div class="cert-expiry-card">
+        <div class="cert-expiry-title">📅 발급 배치별 유효기간 현황 <span style="font-size:11px;color:var(--text-muted);font-weight:400;">(발급일 +3개월)</span></div>
+        <div class="expiry-list" id="expiryList">
+          <div class="expiry-empty">발급 이력을 등록하면 유효기간이 표시돼요.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 발급 / 폐기 입력 -->
+    <div class="cert-input-grid">
+      <div class="cert-card">
+        <div class="cert-card-title">🟢 발급 등록</div>
+        <div class="cert-form-row">
+          <div class="cf"><label>발급일</label><input type="date" id="ci-issueDate"></div>
+          <div class="cf" style="max-width:80px;"><label>수량</label><input type="number" id="ci-issueQty" min="1" value="1"></div>
+          <div class="cf"><label>메모</label><input type="text" id="ci-issueMemo" placeholder="예: 법원 제출용"></div>
+          <button class="btn-cert-add" onclick="addCertLog('issue')">등록</button>
+        </div>
+      </div>
+      <div class="cert-card">
+        <div class="cert-card-title">🔴 폐기 등록</div>
+        <div class="cert-form-row">
+          <div class="cf"><label>폐기일</label><input type="date" id="ci-destroyDate"></div>
+          <div class="cf" style="max-width:80px;"><label>수량</label><input type="number" id="ci-destroyQty" min="1" value="1"></div>
+          <div class="cf"><label>사유</label><input type="text" id="ci-destroyMemo" placeholder="예: 3개월 기간 만료"></div>
+          <button class="btn-cert-add red" onclick="addCertLog('destroy')">등록</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 발급/폐기 이력 -->
+    <div class="toolbar" style="margin-bottom:10px;">
+      <span class="section-title">발급 · 폐기 이력</span>
+    </div>
+    <div class="table-wrap" style="margin-bottom:28px;">
+      <table>
+        <thead><tr>
+          <th style="width:42px">No.</th>
+          <th>구분</th><th>날짜</th><th>수량</th><th>메모 / 사유</th>
+          <th style="width:44px"></th>
+        </tr></thead>
+        <tbody id="certLogBody"></tbody>
+      </table>
+    </div>
+
+    <!-- 인감증명서 사용 이력 -->
+    <div class="toolbar" style="margin-bottom:10px;">
+      <div class="toolbar-left">
+        <span class="section-title">인감증명서 사용 이력</span>
+        <span class="section-count" id="certUseCount">총 0건</span>
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="certSearchInput" placeholder="부서·서류·제출처 검색…" oninput="renderCertUse()">
+          <button class="btn-search-clear" onclick="document.getElementById('certSearchInput').value='';renderCertUse()">✕</button>
+        </div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th style="width:42px">No.</th>
+          <th>날인일</th><th>요청부서</th><th>날인서류종류</th><th>제출처</th><th>사용수량</th>
+        </tr></thead>
+        <tbody id="certUseBody"></tbody>
+      </table>
+    </div>
+
+  </div>
+</div>
+
+<!-- 날인 이력 모달 -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <button class="btn-modal-close" onclick="closeModal()">×</button>
+    <div class="modal-title">
+      <div class="seal-ico">인</div>
+      <span id="modalTitleText">날인 이력 추가</span>
+    </div>
+    <div class="field-grid">
+      <div class="field"><label>문서번호 <span class="req">*</span></label><input type="text" id="f_docNo" placeholder="예: 운영지원팀-202604-001"></div>
+      <div class="field"><label>실제 날인일 <span class="req">*</span></label><input type="date" id="f_date"></div>
+      <div class="field"><label>요청부서 <span class="req">*</span></label><input type="text" id="f_dept" placeholder="예: 운영지원팀"></div>
+      <div class="field"><label>요청자 / 직위</label><input type="text" id="f_requester" placeholder="예: 이묘화 선임"></div>
+      <div class="field field-full"><label>날인서류종류 <span class="req">*</span></label><input type="text" id="f_docType" placeholder="예: 기업은행 차입금 서류(2종)"></div>
+      <div class="field"><label>제출처</label><input type="text" id="f_dest" placeholder="예: 기업은행"></div>
+      <div class="field"><label>인감증명서 사용여부</label>
+        <select id="f_needSeal"><option value="불필요">불필요</option><option value="필요">필요</option></select>
+      </div>
+      <div class="field" id="f_qtyWrap"><label>인감증명서 사용 수량</label><input type="number" id="f_qty" min="0" value="0"></div>
+      <div class="field"></div>
+      <div class="field field-full"><label>사본 파일명</label>
+        <input type="text" id="f_file" placeholder="예: 20260401_기업은행 차입금 서류.pdf">
+        <div class="hint">※ PDF를 <strong>「사본」 폴더</strong>에 저장 후 파일명만 입력하세요.</div>
+      </div>
+      <div class="field field-full"><label>비고</label><textarea id="f_note" placeholder="기타 참고사항"></textarea></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">취소</button>
+      <button class="btn-save" id="btnSave" onclick="saveRecord()">저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  let records  = JSON.parse(localStorage.getItem('sealRecords') || '[]');
+  let certLogs = JSON.parse(localStorage.getItem('certLogs')    || '[]');
+  let editIndex    = -1;
+  let docNoVisible = true;
+  let currentPage  = 1;
+  let pageSize     = 30;
+  let searchQuery  = '';
+
+  // 오늘
+  const today    = new Date();
+  const todayStr = today.toISOString().slice(0,10);
+  document.getElementById('todayBadge').textContent =
+    today.getFullYear() + '.' + String(today.getMonth()+1).padStart(2,'0') + '.' + String(today.getDate()).padStart(2,'0');
+  document.getElementById('ci-issueDate').value   = todayStr;
+  document.getElementById('ci-destroyDate').value = todayStr;
+
+  // ── 탭 전환 ──────────────────────────────────────────────
+  function switchTab(name, btn) {
+    document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.getElementById('tab-'+name).classList.add('active');
+    btn.classList.add('active');
+    if (name==='cert') renderCert();
+  }
+
+  // ── 문서번호 숨기기 ───────────────────────────────────────
+  function toggleDocNo() {
+    docNoVisible = !docNoVisible;
+    const btn = document.getElementById('btnDocNo');
+    document.querySelectorAll('.col-docno').forEach(el=>el.classList.toggle('hidden',!docNoVisible));
+    btn.textContent = docNoVisible ? '🔒 문서번호 숨기기' : '🔓 문서번호 보기';
+    btn.classList.toggle('on', !docNoVisible);
+  }
+
+  // ── 검색 ─────────────────────────────────────────────────
+  function onSearch() {
+    searchQuery  = document.getElementById('searchInput').value.trim().toLowerCase();
+    currentPage  = 1;
+    renderStamp();
+  }
+  function clearSearch() {
+    document.getElementById('searchInput').value = '';
+    searchQuery = ''; currentPage = 1; renderStamp();
+  }
+  function onPageSizeChange() {
+    pageSize    = parseInt(document.getElementById('pageSizeSelect').value);
+    currentPage = 1;
+    renderStamp();
+  }
+
+  // ── 필터된 레코드 ─────────────────────────────────────────
+  function filteredRecords() {
+    if (!searchQuery) return records;
+    return records.filter(r => {
+      const haystack = [r.docNo,r.dept,r.requester,r.docType,r.dest,r.note,r.date,r.needSeal]
+        .join(' ').toLowerCase();
+      return haystack.includes(searchQuery);
+    });
+  }
+
+  // ── 날인 이력 렌더 ───────────────────────────────────────
+  function renderStamp() {
+    const all   = filteredRecords();
+    const total = all.length;
+    const totalUsed = records.reduce((s,r)=>s+(parseInt(r.qty)||0),0);
+
+    // 배지 업데이트
+    document.getElementById('cbCount').innerHTML = records.length + '<span class="cb-unit">건</span>';
+    document.getElementById('cbUsed').innerHTML  = totalUsed + '<span class="cb-unit">장</span>';
+    document.getElementById('totalCount').textContent = searchQuery
+      ? `검색결과 ${total}건 / 전체 ${records.length}건`
+      : `총 ${records.length}건`;
+
+    // 페이지
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    if (currentPage > totalPages) currentPage = totalPages;
+    const start  = (currentPage-1)*pageSize;
+    const sliced = all.slice(start, start+pageSize);
+
+    document.getElementById('pageRangeInfo').textContent =
+      total > 0 ? `${start+1}–${Math.min(start+pageSize,total)} / ${total}건` : '';
+
+    // 페이지 네비
+    const nav = document.getElementById('pageNav');
+    if (totalPages <= 1) { nav.innerHTML=''; }
+    else {
+      let html = `<button class="btn-page" onclick="goPage(${currentPage-1})" ${currentPage===1?'disabled':''}>◀</button>`;
+      const range = pageRange(currentPage, totalPages);
+      range.forEach(p => {
+        if (p==='…') html += `<span style="padding:0 4px;color:var(--text-muted);">…</span>`;
+        else html += `<button class="btn-page ${p===currentPage?'active':''}" onclick="goPage(${p})">${p}</button>`;
+      });
+      html += `<button class="btn-page" onclick="goPage(${currentPage+1})" ${currentPage===totalPages?'disabled':''}>▶</button>`;
+      nav.innerHTML = html;
+    }
+
+    // 테이블
+    const tbody = document.getElementById('tableBody');
+    if (records.length===0) {
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="12"><div class="empty-icon">📋</div><div>아직 등록된 이력이 없어요</div><div style="margin-top:6px;font-size:12px;">'+ 새 날인 이력 추가'를 눌러주세요!</div></td></tr>`;
+      return;
+    }
+    if (sliced.length===0) {
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="12"><div class="empty-icon">🔍</div><div>검색 결과가 없어요</div></td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = sliced.map((r,si) => {
+      const i = records.indexOf(r);
+      let pdfCell = '<span class="no-file">—</span>';
+      if (r.file) pdfCell = `<div class="pdf-cell"><a class="btn-pdf" href="사본/${esc(r.file)}">📄 열기</a><span class="pdf-hint">사본\\${esc(r.file)}</span></div>`;
+      const dcls = 'col-docno' + (docNoVisible?'':' hidden');
+      return `<tr>
+        <td class="no-col">${String(start+si+1).padStart(2,'0')}</td>
+        <td class="${dcls} doc-no">${esc(r.docNo)}</td>
+        <td>${esc(r.dept)}</td>
+        <td>${esc(r.requester)}</td>
+        <td class="doctype-cell">${esc(r.docType)}</td>
+        <td>${esc(r.dest)}</td>
+        <td style="font-family:'DM Mono',monospace;font-size:12px;">${esc(r.date)}</td>
+        <td><span class="badge ${r.needSeal==='필요'?'badge-need':'badge-noneed'}">${esc(r.needSeal)}</span></td>
+        <td style="text-align:center;font-family:'DM Mono',monospace;">${r.needSeal==='필요'?(r.qty||0)+'장':'—'}</td>
+        <td>${pdfCell}</td>
+        <td style="font-size:12px;color:#666;max-width:110px;white-space:normal;word-break:break-all;white-space:normal;word-break:break-all;white-space:normal;word-break:break-all;white-space:normal;word-break:break-all;white-space:normal;word-break:break-all;white-space:normal;word-break:break-all;white-space:normal;word-break:break-all;white-space:normal;word-break:break-all;white-space:normal;word-break:break-all;white-space:normal;word-break:break-all;white-space:normal;word-break:break-all;white-space:normal;word-break:break-all;white-space:normal;word-break:break-all;white-space:normal;word-break:break-all;">${esc(r.note)}</td>
+        <td><div class="action-btns">
+          <button class="btn-edit" onclick="openModal(${i})">수정</button>
+          <button class="btn-del"  onclick="delRecord(${i})">×</button>
+        </div></td>
+      </tr>`;
+    }).join('');
+  }
+
+  function pageRange(cur, total) {
+    if (total<=7) return Array.from({length:total},(_,i)=>i+1);
+    if (cur<=4)   return [1,2,3,4,5,'…',total];
+    if (cur>=total-3) return [1,'…',total-4,total-3,total-2,total-1,total];
+    return [1,'…',cur-1,cur,cur+1,'…',total];
+  }
+  function goPage(p) {
+    const total = Math.ceil(filteredRecords().length/pageSize);
+    if (p<1||p>total) return;
+    currentPage=p; renderStamp();
+  }
+
+  // ── 엑셀 다운로드 (CSV) ───────────────────────────────────
+  function exportExcel() {
+    if (records.length===0) { showToast('다운로드할 이력이 없어요.','err'); return; }
+    const headers = ['No.','문서번호','요청부서','요청자','날인서류종류','제출처','실제날인일','인감증명서','사용수량','사본파일명','비고'];
+    const rows = records.map((r,i)=>[
+      i+1, r.docNo, r.dept, r.requester, r.docType, r.dest, r.date,
+      r.needSeal, r.needSeal==='필요'?(r.qty||0)+'장':'—', r.file||'', r.note||''
+    ]);
+    const csv = [headers,...rows].map(row=>row.map(c=>'"'+String(c||'').replace(/"/g,'""')+'"').join(',')).join('\n');
+    const blob = new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href = url;
+    a.download = '법인인감_날인이력_' + todayStr + '.csv';
+    a.click(); URL.revokeObjectURL(url);
+    showToast('엑셀 파일 다운로드 완료! ✅','ok');
+  }
+
+  // ── 인감증명서 탭 렌더 ───────────────────────────────────
+  function renderCert() {
+    const totalIssued    = certLogs.filter(l=>l.type==='issue')  .reduce((s,l)=>s+(parseInt(l.qty)||0),0);
+    const totalDestroyed = certLogs.filter(l=>l.type==='destroy').reduce((s,l)=>s+(parseInt(l.qty)||0),0);
+    const totalUsed      = records.reduce((s,r)=>s+(parseInt(r.qty)||0),0);
+    const remain         = totalIssued - totalDestroyed - totalUsed;
+
+    document.getElementById('crc-remain').innerHTML = remain + '<span class="crc-unit">장</span>';
+    document.getElementById('crc-warn').classList.toggle('show', remain<=2 && totalIssued>0);
+
+    // 유효기간 목록 (발급 이력만, +3개월)
+    const issuelogs = certLogs.filter(l=>l.type==='issue').sort((a,b)=>a.date.localeCompare(b.date));
+    const expiryList = document.getElementById('expiryList');
+    if (issuelogs.length===0) {
+      expiryList.innerHTML = '<div class="expiry-empty">발급 이력을 등록하면 유효기간이 표시돼요.</div>';
+    } else {
+      const todayMs = new Date().setHours(0,0,0,0);
+      expiryList.innerHTML = issuelogs.map(l=>{
+        const issueD  = new Date(l.date);
+        const expD    = new Date(l.date);
+        expD.setMonth(expD.getMonth()+3);
+        const expStr  = expD.toISOString().slice(0,10);
+        const diff    = Math.floor((expD.getTime() - todayMs) / 86400000);
+        let cls='valid', dday='';
+        if (diff<0)        { cls='expired'; dday='만료'; }
+        else if (diff<=14) { cls='warning'; dday='D-'+diff; }
+        else               { cls='valid';   dday='D-'+diff; }
+        return `<div class="expiry-item ${cls}">
+          <div class="expiry-left">
+            <span class="expiry-date">발급: ${esc(l.date)}</span>
+            <span class="expiry-qty">${parseInt(l.qty)||0}장 · ${esc(l.memo)||'메모없음'}</span>
+          </div>
+          <div class="expiry-right">
+            <div class="expiry-dday ${cls}">${dday}</div>
+            <div class="expiry-exp">만료: ${expStr}</div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    // 발급/폐기 이력
+    const logBody = document.getElementById('certLogBody');
+    if (certLogs.length===0) {
+      logBody.innerHTML = `<tr class="empty-row"><td colspan="6"><div class="empty-icon">📄</div><div>등록된 이력이 없어요</div></td></tr>`;
+    } else {
+      logBody.innerHTML = [...certLogs].reverse().map((l,ri)=>{
+        const i = certLogs.length-1-ri;
+        const isIssue = l.type==='issue';
+        return `<tr>
+          <td class="no-col">${String(certLogs.length-ri).padStart(2,'0')}</td>
+          <td><span class="badge ${isIssue?'badge-issue':'badge-destroy'}">${isIssue?'발급':'폐기'}</span></td>
+          <td style="font-family:'DM Mono',monospace;font-size:12px;">${esc(l.date)}</td>
+          <td style="font-family:'DM Mono',monospace;font-weight:700;">${parseInt(l.qty)||0}장</td>
+          <td style="font-size:12px;color:#666;">${esc(l.memo)}</td>
+          <td><button class="btn-del" onclick="delCertLog(${i})">×</button></td>
+        </tr>`;
+      }).join('');
+    }
+
+    renderCertUse();
+  }
+
+  function renderCertUse() {
+    const q   = (document.getElementById('certSearchInput')?.value||'').trim().toLowerCase();
+    const all = records.filter(r=>r.needSeal==='필요');
+    const filtered = q ? all.filter(r=>[r.date,r.dept,r.docType,r.dest].join(' ').toLowerCase().includes(q)) : all;
+    document.getElementById('certUseCount').textContent = `총 ${filtered.length}건`;
+    const useBody = document.getElementById('certUseBody');
+    if (filtered.length===0) {
+      useBody.innerHTML = `<tr class="empty-row"><td colspan="6"><div class="empty-icon">🔖</div><div>${q?'검색 결과가 없어요':'인감증명서를 사용한 이력이 없어요'}</div></td></tr>`;
+    } else {
+      useBody.innerHTML = filtered.map((r,i)=>`<tr>
+        <td class="no-col">${String(i+1).padStart(2,'0')}</td>
+        <td style="font-family:'DM Mono',monospace;font-size:12px;">${esc(r.date)}</td>
+        <td>${esc(r.dept)}</td>
+        <td class="doctype-cell">${esc(r.docType)}</td>
+        <td>${esc(r.dest)}</td>
+        <td style="text-align:center;font-family:'DM Mono',monospace;font-weight:700;">${r.qty||0}장</td>
+      </tr>`).join('');
+    }
+  }
+
+  // ── 발급/폐기 등록 ───────────────────────────────────────
+  function addCertLog(type) {
+    const dId = type==='issue'?'ci-issueDate':'ci-destroyDate';
+    const qId = type==='issue'?'ci-issueQty':'ci-destroyQty';
+    const mId = type==='issue'?'ci-issueMemo':'ci-destroyMemo';
+    const date= document.getElementById(dId).value;
+    const qty = parseInt(document.getElementById(qId).value);
+    const memo= document.getElementById(mId).value.trim();
+    if (!date||!qty||qty<1){showToast('날짜와 수량을 확인해주세요.','err');return;}
+    certLogs.push({type,date,qty,memo});
+    localStorage.setItem('certLogs',JSON.stringify(certLogs));
+    document.getElementById(mId).value='';
+    renderCert(); renderStamp();
+    showToast(type==='issue'?'발급 이력 등록! ✅':'폐기 이력 등록!','ok');
+  }
+  function delCertLog(i) {
+    if (!confirm('이 이력을 삭제할까요?')) return;
+    certLogs.splice(i,1);
+    localStorage.setItem('certLogs',JSON.stringify(certLogs));
+    renderCert(); renderStamp();
+    showToast('삭제되었습니다.','');
+  }
+
+  // ── 날인 이력 모달 ───────────────────────────────────────
+  function openModal(index) {
+    editIndex=index;
+    const isEdit=index>=0;
+    document.getElementById('modalTitleText').textContent = isEdit?'날인 이력 수정':'날인 이력 추가';
+    document.getElementById('btnSave').textContent        = isEdit?'수정 저장':'저장';
+    if (isEdit) {
+      const r=records[index];
+      document.getElementById('f_docNo').value    =r.docNo    ||'';
+      document.getElementById('f_date').value     =r.date     ||'';
+      document.getElementById('f_dept').value     =r.dept     ||'';
+      document.getElementById('f_requester').value=r.requester||'';
+      document.getElementById('f_docType').value  =r.docType  ||'';
+      document.getElementById('f_dest').value     =r.dest     ||'';
+      document.getElementById('f_needSeal').value =r.needSeal ||'불필요';
+      document.getElementById('f_qty').value      =r.qty      ||0;
+      document.getElementById('f_file').value     =r.file     ||'';
+      document.getElementById('f_note').value     =r.note     ||'';
+    } else {
+      clearForm();
+      document.getElementById('f_date').value=todayStr;
+    }
+    toggleQty();
+    document.getElementById('modalBg').classList.add('show');
+  }
+  function closeModal(){document.getElementById('modalBg').classList.remove('show');clearForm();editIndex=-1;}
+
+  document.getElementById('f_needSeal').addEventListener('change',toggleQty);
+  function toggleQty(){
+    const isNeed=document.getElementById('f_needSeal').value==='필요';
+    document.getElementById('f_qtyWrap').style.opacity=isNeed?'1':'0.4';
+    document.getElementById('f_qty').disabled=!isNeed;
+    if(!isNeed)document.getElementById('f_qty').value=0;
+  }
+  function clearForm(){
+    ['f_docNo','f_date','f_dept','f_requester','f_docType','f_dest','f_file','f_note'].forEach(id=>{document.getElementById(id).value='';});
+    document.getElementById('f_needSeal').value='불필요';
+    document.getElementById('f_qty').value=0; toggleQty();
+  }
+  function saveRecord(){
+    const docNo  =document.getElementById('f_docNo').value.trim();
+    const date   =document.getElementById('f_date').value;
+    const dept   =document.getElementById('f_dept').value.trim();
+    const docType=document.getElementById('f_docType').value.trim();
+    if(!docNo||!date||!dept||!docType){showToast('필수 항목(*)을 모두 입력해주세요.','err');return;}
+    const needSeal=document.getElementById('f_needSeal').value;
+    const qty=needSeal==='필요'?(parseInt(document.getElementById('f_qty').value)||0):0;
+    const record={docNo,date,dept,requester:document.getElementById('f_requester').value.trim(),
+      docType,dest:document.getElementById('f_dest').value.trim(),needSeal,qty,
+      file:document.getElementById('f_file').value.trim(),note:document.getElementById('f_note').value.trim()};
+    if(editIndex>=0){records[editIndex]=record;showToast('수정되었습니다! ✅','ok');}
+    else{records.push(record);showToast('저장되었습니다! ✅','ok');}
+    localStorage.setItem('sealRecords',JSON.stringify(records));
+    closeModal(); renderStamp();
+  }
+  function delRecord(i){
+    if(!confirm((i+1)+'번 이력을 삭제할까요?'))return;
+    records.splice(i,1);
+    localStorage.setItem('sealRecords',JSON.stringify(records));
+    renderStamp(); showToast('삭제되었습니다.','');
+  }
+
+  // ── 유틸 ──────────────────────────────────────────────────
+  function esc(s){if(!s)return '';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+  function showToast(msg,type){
+    const t=document.getElementById('toast');
+    t.textContent=msg; t.className='toast show'+(type?' '+type:'');
+    setTimeout(()=>{t.className='toast';},2800);
+  }
+
+  renderStamp();
+</script>
+</body>
+</html>
